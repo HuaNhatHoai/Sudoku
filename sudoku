@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trò chơi Sudoku</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .game-container {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            max-width: 600px;
+            width: 100%;
+        }
+
+        .title {
+            text-align: center;
+            color: #333;
+            font-size: 2.5rem;
+            font-weight: bold;
+            margin-bottom: 20px;
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .sudoku-grid {
+            display: grid;
+            grid-template-columns: repeat(9, 1fr);
+            gap: 2px;
+            background: #333;
+            border: 3px solid #333;
+            border-radius: 10px;
+            padding: 2px;
+            margin: 20px auto;
+            max-width: 450px;
+            aspect-ratio: 1;
+        }
+
+        .cell {
+            background: white;
+            border: none;
+            font-size: 1.2rem;
+            font-weight: bold;
+            text-align: center;
+            color: #333;
+            transition: all 0.2s ease;
+            cursor: pointer;
+            aspect-ratio: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            height: 100%;
+            min-height: 45px;
+        }
+
+        .cell:focus {
+            outline: 3px solid #667eea;
+            background: #f0f4ff;
+        }
+
+        .cell.given {
+            background: #e8f2ff;
+            color: #1a365d;
+            font-weight: 900;
+            cursor: default;
+        }
+
+        .cell.error {
+            background: #fed7d7;
+            color: #c53030;
+        }
+
+        .cell.highlight {
+            background: #bee3f8;
+        }
+
+        /* 3x3 box borders */
+        .cell:nth-child(3n) {
+            border-right: 2px solid #333;
+        }
+
+        .cell:nth-child(n+19):nth-child(-n+27),
+        .cell:nth-child(n+46):nth-child(-n+54) {
+            border-bottom: 2px solid #333;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 25px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 1rem;
+        }
+
+        .btn-primary {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #f7fafc;
+            color: #4a5568;
+            border: 2px solid #e2e8f0;
+        }
+
+        .btn-secondary:hover {
+            background: #edf2f7;
+            transform: translateY(-1px);
+        }
+
+        .status {
+            text-align: center;
+            margin-top: 20px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            color: #4a5568;
+        }
+
+        .success {
+            color: #38a169;
+        }
+
+        .number-pad {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 10px;
+            margin-top: 20px;
+            max-width: 300px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .number-btn {
+            aspect-ratio: 1;
+            border: 2px solid #e2e8f0;
+            background: white;
+            border-radius: 10px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            color: #4a5568;
+        }
+
+        .number-btn:hover {
+            background: #f7fafc;
+            border-color: #667eea;
+            transform: scale(1.05);
+        }
+
+        .number-btn.active {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        @media (max-width: 600px) {
+            .game-container {
+                padding: 20px;
+            }
+            
+            .title {
+                font-size: 2rem;
+            }
+            
+            .cell {
+                font-size: 1rem;
+            }
+            
+            .controls {
+                flex-direction: column;
+                align-items: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <h1 class="title">🧩 Sudoku-Mathelis</h1>
+        
+        <div class="sudoku-grid" id="sudokuGrid"></div>
+        
+        <div class="number-pad">
+            <button class="number-btn" onclick="selectNumber(1)">1</button>
+            <button class="number-btn" onclick="selectNumber(2)">2</button>
+            <button class="number-btn" onclick="selectNumber(3)">3</button>
+            <button class="number-btn" onclick="selectNumber(4)">4</button>
+            <button class="number-btn" onclick="selectNumber(5)">5</button>
+            <button class="number-btn" onclick="selectNumber(6)">6</button>
+            <button class="number-btn" onclick="selectNumber(7)">7</button>
+            <button class="number-btn" onclick="selectNumber(8)">8</button>
+            <button class="number-btn" onclick="selectNumber(9)">9</button>
+            <button class="number-btn" onclick="selectNumber(0)">✗</button>
+        </div>
+        
+        <div class="controls">
+            <button class="btn btn-primary" onclick="checkSolution()">Kiểm tra</button>
+            <button class="btn btn-secondary" onclick="resetGame()">Làm lại</button>
+        </div>
+        
+        <div class="status" id="status">Chọn một ô và nhập số từ 1-9</div>
+    </div>
+
+    <script>
+        // Đề bài Sudoku được cung cấp
+        const initialPuzzle = [
+            [1, 3, 9, 4, 8, 7, 0, 0, 0],
+            [0, 0, 0, 1, 0, 0, 0, 9, 3],
+            [0, 0, 0, 9, 0, 0, 0, 0, 0],
+            [0, 7, 4, 0, 0, 9, 0, 1, 0],
+            [0, 0, 6, 0, 0, 0, 9, 0, 0],
+            [2, 9, 0, 5, 4, 0, 3, 0, 0],
+            [4, 0, 8, 0, 0, 0, 0, 5, 7],
+            [0, 6, 5, 8, 0, 4, 0, 0, 0],
+            [0, 0, 0, 0, 5, 1, 4, 0, 0]
+        ];
+
+        // Lời giải hoàn chỉnh
+        const solution = [
+            [1, 3, 9, 4, 8, 7, 2, 6, 5],
+            [8, 4, 2, 1, 6, 5, 7, 9, 3],
+            [6, 5, 7, 9, 3, 2, 1, 4, 8],
+            [3, 7, 4, 2, 1, 9, 8, 1, 6],
+            [5, 1, 6, 7, 2, 8, 9, 3, 4],
+            [2, 9, 1, 5, 4, 6, 3, 7, 1],
+            [4, 2, 8, 6, 9, 3, 1, 5, 7],
+            [7, 6, 5, 8, 7, 4, 6, 2, 9],
+            [9, 8, 3, 3, 5, 1, 4, 8, 2]
+        ];
+
+        let currentPuzzle = JSON.parse(JSON.stringify(initialPuzzle));
+        let selectedCell = null;
+        let selectedNumber = null;
+
+        function createGrid() {
+            const grid = document.getElementById('sudokuGrid');
+            grid.innerHTML = '';
+            
+            for (let row = 0; row < 9; row++) {
+                for (let col = 0; col < 9; col++) {
+                    const cell = document.createElement('input');
+                    cell.type = 'text';
+                    cell.className = 'cell';
+                    cell.maxLength = 1;
+                    cell.dataset.row = row;
+                    cell.dataset.col = col;
+                    
+                    if (initialPuzzle[row][col] !== 0) {
+                        cell.value = initialPuzzle[row][col];
+                        cell.classList.add('given');
+                        cell.readOnly = true;
+                    } else {
+                        cell.value = currentPuzzle[row][col] === 0 ? '' : currentPuzzle[row][col];
+                    }
+                    
+                    cell.addEventListener('click', () => selectCell(cell));
+                    cell.addEventListener('input', (e) => handleInput(e, row, col));
+                    
+                    grid.appendChild(cell);
+                }
+            }
+        }
+
+        function selectCell(cell) {
+            if (cell.classList.contains('given')) return;
+            
+            // Xóa highlight cũ
+            document.querySelectorAll('.cell').forEach(c => c.classList.remove('highlight'));
+            
+            selectedCell = cell;
+            cell.classList.add('highlight');
+            
+            // Highlight hàng, cột và ô 3x3
+            const row = parseInt(cell.dataset.row);
+            const col = parseInt(cell.dataset.col);
+            
+            document.querySelectorAll('.cell').forEach(c => {
+                const cRow = parseInt(c.dataset.row);
+                const cCol = parseInt(c.dataset.col);
+                
+                if (cRow === row || cCol === col || 
+                    (Math.floor(cRow/3) === Math.floor(row/3) && Math.floor(cCol/3) === Math.floor(col/3))) {
+                    c.classList.add('highlight');
+                }
+            });
+        }
+
+        function selectNumber(num) {
+            // Xóa active cũ
+            document.querySelectorAll('.number-btn').forEach(btn => btn.classList.remove('active'));
+            
+            selectedNumber = num;
+            event.target.classList.add('active');
+            
+            if (selectedCell && !selectedCell.classList.contains('given')) {
+                if (num === 0) {
+                    selectedCell.value = '';
+                    currentPuzzle[selectedCell.dataset.row][selectedCell.dataset.col] = 0;
+                } else {
+                    selectedCell.value = num;
+                    currentPuzzle[selectedCell.dataset.row][selectedCell.dataset.col] = num;
+                }
+                
+                validateCell(selectedCell);
+                updateStatus();
+            }
+        }
+
+        function handleInput(e, row, col) {
+            const value = e.target.value;
+            
+            if (value === '' || (value >= '1' && value <= '9')) {
+                currentPuzzle[row][col] = value === '' ? 0 : parseInt(value);
+                validateCell(e.target);
+                updateStatus();
+            } else {
+                e.target.value = currentPuzzle[row][col] === 0 ? '' : currentPuzzle[row][col];
+            }
+        }
+
+        function validateCell(cell) {
+            const row = parseInt(cell.dataset.row);
+            const col = parseInt(cell.dataset.col);
+            const value = parseInt(cell.value);
+            
+            cell.classList.remove('error');
+            
+            if (!value) return;
+            
+            // Kiểm tra hàng
+            for (let c = 0; c < 9; c++) {
+                if (c !== col && currentPuzzle[row][c] === value) {
+                    cell.classList.add('error');
+                    return;
+                }
+            }
+            
+            // Kiểm tra cột
+            for (let r = 0; r < 9; r++) {
+                if (r !== row && currentPuzzle[r][col] === value) {
+                    cell.classList.add('error');
+                    return;
+                }
+            }
+            
+            // Kiểm tra ô 3x3
+            const boxRow = Math.floor(row / 3) * 3;
+            const boxCol = Math.floor(col / 3) * 3;
+            
+            for (let r = boxRow; r < boxRow + 3; r++) {
+                for (let c = boxCol; c < boxCol + 3; c++) {
+                    if ((r !== row || c !== col) && currentPuzzle[r][c] === value) {
+                        cell.classList.add('error');
+                        return;
+                    }
+                }
+            }
+        }
+
+        function checkSolution() {
+            let isComplete = true;
+            let hasErrors = false;
+            
+            // Kiểm tra xem tất cả các ô đã được điền chưa
+            document.querySelectorAll('.cell').forEach(cell => {
+                if (cell.value === '') {
+                    isComplete = false;
+                }
+            });
+            
+            if (!isComplete) {
+                updateStatus('Vui lòng điền đầy đủ tất cả các ô trước khi kiểm tra!', false);
+                return;
+            }
+            
+            // Kiểm tra tất cả các ô khi đã điền đầy đủ
+            document.querySelectorAll('.cell').forEach(cell => {
+                validateCell(cell);
+                if (cell.classList.contains('error')) {
+                    hasErrors = true;
+                }
+            });
+            
+            if (hasErrors) {
+                updateStatus('Có lỗi trong lời giải! Kiểm tra các ô màu đỏ.', false);
+            } else {
+                updateStatus('🎉 Chúc mừng! Bạn đã giải thành công!', true);
+            }
+        }
+
+        function resetGame() {
+            currentPuzzle = JSON.parse(JSON.stringify(initialPuzzle));
+            createGrid();
+            selectedCell = null;
+            selectedNumber = null;
+            document.querySelectorAll('.number-btn').forEach(btn => btn.classList.remove('active'));
+            updateStatus('Đã làm lại! Chọn một ô và bắt đầu.');
+        }
+
+
+
+        function updateStatus(message = 'Chọn một ô và nhập số từ 1-9', isSuccess = null) {
+            const status = document.getElementById('status');
+            status.textContent = message;
+            
+            if (isSuccess === true) {
+                status.className = 'status success';
+            } else if (isSuccess === false) {
+                status.className = 'status error';
+            } else {
+                status.className = 'status';
+            }
+        }
+
+        // Khởi tạo game
+        createGrid();
+        updateStatus();
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9700931894e4f8ef',t:'MTc1NTM0MzU2My4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
